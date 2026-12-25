@@ -1,0 +1,296 @@
+---
+import type { IndexedItem } from '../lib/content';
+import { SITE } from '../config/site';
+
+interface Props {
+  items: IndexedItem[];
+}
+
+const { items } = Astro.props;
+
+const paletteEntries = [
+  {
+    group: 'Navigation',
+    title: '~/',
+    subtitle: 'Interactive terminal home',
+    href: '/',
+    keywords: 'home terminal shell index',
+  },
+  {
+    group: 'Navigation',
+    title: 'about.md',
+    subtitle: 'Background, principles, and core stack',
+    href: '/about',
+    keywords: 'bio resume career walmart principal engineer',
+  },
+  {
+    group: 'Navigation',
+    title: 'architecture/',
+    subtitle: 'System design & platform notes',
+    href: '/architecture',
+    keywords: 'distributed systems design mermaid',
+  },
+  {
+    group: 'Navigation',
+    title: 'data-insights/',
+    subtitle: 'Python analysis, visualizations & write-ups',
+    href: '/data-insights',
+    keywords: 'python charts data analytics',
+  },
+  {
+    group: 'Navigation',
+    title: 'scripts/',
+    subtitle: 'Shell / UNIX / automation snippets',
+    href: '/scripts',
+    keywords: 'bash zsh awk linux cli tools',
+  },
+  {
+    group: 'Navigation',
+    title: 'contact.txt',
+    subtitle: `${SITE.email} · GitHub · Medium · LinkedIn`,
+    href: '/contact',
+    keywords: 'email social github medium linkedin',
+  },
+  ...items.map((item) => ({
+    group: item.section,
+    title: item.title,
+    subtitle: `${item.section}/${item.slug} · ${item.tags.join(', ')}`,
+    href: item.href,
+    keywords: `${item.section} ${item.slug} ${item.description} ${item.tags.join(' ')}`,
+  })),
+  {
+    group: 'Quick Actions',
+    title: `Copy email (${SITE.email})`,
+    subtitle: 'Copy email address to clipboard',
+    href: '#copy-email',
+    keywords: 'copy email contact mailto',
+    action: 'copy-email',
+  },
+  {
+    group: 'Quick Actions',
+    title: 'Open GitHub (@sndpgandra)',
+    subtitle: SITE.links.github,
+    href: SITE.links.github,
+    keywords: 'github repos code open source',
+    external: true,
+  },
+  {
+    group: 'Quick Actions',
+    title: 'Open Medium (@sndpgandra)',
+    subtitle: SITE.links.medium,
+    href: SITE.links.medium,
+    keywords: 'medium blog articles better programming analytics vidhya',
+    external: true,
+  },
+  {
+    group: 'Quick Actions',
+    title: 'Open LinkedIn (sandeep-gandra)',
+    subtitle: SITE.links.linkedin,
+    href: SITE.links.linkedin,
+    keywords: 'linkedin profile career resume',
+    external: true,
+  },
+  {
+    group: 'Quick Actions',
+    title: 'Open RSS Feed',
+    subtitle: '/rss.xml',
+    href: '/rss.xml',
+    keywords: 'rss feed atom subscribe',
+  },
+];
+---
+
+<div
+  id="command-palette"
+  class="fixed inset-0 z-50 hidden items-start justify-center bg-black/70 px-4 pt-[12vh] backdrop-blur-xs"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Command palette"
+>
+  <div
+    class="w-full max-w-xl overflow-hidden rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl shadow-black/60"
+    data-palette-panel
+  >
+    <!-- Input row -->
+    <div class="font-mono-code flex items-center gap-2.5 border-b border-[#30363d] px-4 py-3">
+      <span class="text-sm font-semibold text-[#3fb950]">&gt;</span>
+      <input
+        id="palette-input"
+        type="text"
+        placeholder="Jump to file, post, tag, or action..."
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="w-full bg-transparent text-sm text-[#e6edf3] placeholder-[#8b949e] focus:outline-none"
+      />
+      <kbd class="rounded border border-[#30363d] bg-[#0d1117] px-1.5 py-0.5 text-[10px] text-[#8b949e]">
+        ESC
+      </kbd>
+    </div>
+
+    <!-- Results list -->
+    <div id="palette-results" class="max-h-[55vh] overflow-y-auto p-2"></div>
+
+    <!-- Footer hints -->
+    <div class="font-mono-code flex items-center justify-between border-t border-[#30363d] bg-[#0d1117]/70 px-4 py-2 text-[11px] text-[#8b949e]">
+      <div class="flex items-center gap-3">
+        <span><kbd class="text-[#e6edf3]">↑↓</kbd> navigate</span>
+        <span><kbd class="text-[#e6edf3]">↵</kbd> open</span>
+      </div>
+      <span id="palette-status" class="text-[#3fb950]"></span>
+    </div>
+  </div>
+</div>
+
+<script is:inline define:vars={{ paletteEntries, siteEmail: SITE.email }}>
+  (function initPalette() {
+    const overlay = document.getElementById('command-palette');
+    const input = document.getElementById('palette-input');
+    const resultsEl = document.getElementById('palette-results');
+    const statusEl = document.getElementById('palette-status');
+    if (!overlay || !input || !resultsEl) return;
+
+    let selectedIndex = 0;
+    let filtered = paletteEntries;
+
+    function openPalette() {
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      input.value = '';
+      if (statusEl) statusEl.textContent = '';
+      renderResults('');
+      setTimeout(() => input.focus(), 10);
+    }
+
+    function closePalette() {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function executeEntry(entry) {
+      if (!entry) return;
+      if (entry.action === 'copy-email') {
+        navigator.clipboard.writeText(siteEmail).then(() => {
+          if (statusEl) statusEl.textContent = 'Copied ' + siteEmail + ' ✓';
+          setTimeout(closePalette, 750);
+        });
+        return;
+      }
+      closePalette();
+      if (entry.external) {
+        window.open(entry.href, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = entry.href;
+      }
+    }
+
+    function renderResults(query) {
+      const q = query.trim().toLowerCase();
+      filtered = q
+        ? paletteEntries.filter((e) => {
+            const hay = `${e.title} ${e.subtitle} ${e.group} ${e.keywords}`.toLowerCase();
+            return q.split(/\s+/).every((part) => hay.includes(part));
+          })
+        : paletteEntries;
+
+      selectedIndex = 0;
+      resultsEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        resultsEl.innerHTML =
+          '<div class="font-mono-code px-3 py-6 text-center text-xs text-[#8b949e]">No matching files, posts, or commands.</div>';
+        return;
+      }
+
+      let lastGroup = '';
+      filtered.forEach((entry, idx) => {
+        if (entry.group !== lastGroup) {
+          lastGroup = entry.group;
+          const groupHeading = document.createElement('div');
+          groupHeading.className =
+            'font-mono-code px-2.5 pt-2.5 pb-1 text-[10px] uppercase tracking-wider text-[#8b949e]';
+          groupHeading.textContent = entry.group;
+          resultsEl.appendChild(groupHeading);
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.idx = String(idx);
+        btn.className =
+          'flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors';
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-mono-code truncate text-xs font-medium text-[#e6edf3]"></div>
+            <div class="truncate text-xs text-[#8b949e]"></div>
+          </div>
+          <span class="font-mono-code shrink-0 text-[11px] text-[#38bdf8]">↵</span>
+        `;
+        btn.querySelector('.font-medium').textContent = entry.title;
+        btn.querySelector('.text-\\[\\#8b949e\\]').textContent = entry.subtitle;
+
+        btn.addEventListener('mouseenter', () => {
+          selectedIndex = idx;
+          highlightSelected();
+        });
+        btn.addEventListener('click', () => executeEntry(entry));
+        resultsEl.appendChild(btn);
+      });
+
+      highlightSelected();
+    }
+
+    function highlightSelected() {
+      const buttons = resultsEl.querySelectorAll('button[data-idx]');
+      buttons.forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-idx'));
+        if (idx === selectedIndex) {
+          btn.classList.add('bg-[#0d1117]', 'ring-1', 'ring-[#30363d]');
+          btn.scrollIntoView({ block: 'nearest' });
+        } else {
+          btn.classList.remove('bg-[#0d1117]', 'ring-1', 'ring-[#30363d]');
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-open-palette]').forEach((trigger) => {
+      trigger.addEventListener('click', openPalette);
+    });
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closePalette();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (overlay.classList.contains('hidden')) openPalette();
+        else closePalette();
+      } else if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        e.preventDefault();
+        closePalette();
+      }
+    });
+
+    input.addEventListener('input', () => renderResults(input.value));
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filtered.length > 0) {
+          selectedIndex = (selectedIndex + 1) % filtered.length;
+          highlightSelected();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filtered.length > 0) {
+          selectedIndex = (selectedIndex - 1 + filtered.length) % filtered.length;
+          highlightSelected();
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        executeEntry(filtered[selectedIndex]);
+      }
+    });
+  })();
+</script>

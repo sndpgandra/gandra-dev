@@ -1,0 +1,200 @@
+---
+import TerminalLayout from '../layouts/TerminalLayout.astro';
+import { SITE, FEATURED_PROJECTS } from '../config/site';
+
+const focusAreas = [
+  {
+    title: 'Software Architecture & Agentic AI',
+    accent: 'text-[#3fb950]',
+    points: [
+      'System design for enterprise platforms, CDC data pipelines (Cosmos DB → Apache Hudi), and reliable services',
+      'Model Context Protocol (MCP) workflows (SequentialThinking MCP) and local-first LLM architectures with Ollama & FastAPI',
+      'RAG pipelines using LangChain, Gemini, and ChromaDB with structured developer workflows',
+    ],
+  },
+  {
+    title: 'Python Engineering & Data Insights',
+    accent: 'text-[#38bdf8]',
+    points: [
+      'Automated data extraction pipelines (API ingestion, AWS RDS / MySQL, pandas, Plotly Express & Dash)',
+      'Published technical author in Better Programming and Analytics Vidhya on Medium',
+      'MIT Professional Education — Applied Data Science Program: Leveraging AI for Effective Decision-Making',
+    ],
+  },
+  {
+    title: 'UNIX / Linux & Developer Automation',
+    accent: 'text-[#e6edf3]',
+    points: [
+      'Composable shell scripts, automated Python environment bootstrapping, and repeatable local tooling',
+      'Eliminating operational toil through idempotent scripts, email/report automation, and clean runbooks',
+      'Persistent markdown knowledge workflows (LLM Wiki & Obsidian-native documentation)',
+    ],
+  },
+  {
+    title: 'Full-Stack AI Applications',
+    accent: 'text-[#38bdf8]',
+    points: [
+      'Building practical consumer & family apps with Next.js, TypeScript, Tailwind CSS, and Supabase',
+      'Multi-model routing via OpenRouter (Claude, GPT-4o mini) with privacy-first anonymous sessions',
+      'Universal accessibility (WCAG 2.1 AA) and mobile-first UX across diverse age groups',
+    ],
+  },
+];
+
+const principles = [
+  {
+    name: 'Prefer boring, observable primitives',
+    detail:
+      'Simple components with clear failure modes beat clever abstractions that fail silently.',
+  },
+  {
+    name: 'Keep sensitive data local when possible',
+    detail:
+      'Local MCP servers and local-LLM prototypes let teams validate agentic workflows without unnecessary external data exposure.',
+  },
+  {
+    name: 'Automate the sharp edges',
+    detail:
+      'Whether bootstrapping a Python virtualenv or mailing automated PDF reports, turn repeatable workflows into tested scripts.',
+  },
+  {
+    name: 'Write to clarify thinking',
+    detail:
+      'One-page architecture docs, Mermaid diagrams, and interactive visualizations expose hidden trade-offs early.',
+  },
+];
+---
+
+<TerminalLayout
+  title={`about.md — ${SITE.domain}`}
+  description={`About ${SITE.author}, ${SITE.role} at ${SITE.company} (${SITE.location}).`}
+  terminalPath="~/about.md"
+  activeSection="about"
+>
+  <article class="space-y-9">
+    <!-- Command header -->
+    <header class="space-y-4 border-b border-[#30363d] pb-6">
+      <div class="font-mono-code text-xs text-[#8b949e]">
+        <span class="text-[#3fb950]">$</span> cat ~/about.md
+      </div>
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+        <img
+          src="/avatar.jpg"
+          alt="Sandeep Gandra"
+          width="84"
+          height="84"
+          loading="eager"
+          decoding="async"
+          class="h-20 w-20 shrink-0 rounded-xl border border-[#30363d] object-cover ring-1 ring-[#3fb950]/20 sm:h-21 sm:w-21"
+        />
+        <div class="space-y-1.5">
+          <h1 class="font-mono-code text-2xl font-semibold tracking-tight text-[#e6edf3] sm:text-3xl">
+            {SITE.author}
+          </h1>
+          <p class="font-mono-code text-sm text-[#8b949e]">
+            {SITE.role} @ <span class="text-[#e6edf3]">{SITE.company}</span> · {SITE.location}
+          </p>
+        </div>
+      </div>
+      <p class="font-prose max-w-3xl pt-1 text-base leading-relaxed text-[#c9d1d9]">
+        I am a Principal Software Engineer based in Bentonville, Arkansas. I work across software architecture, Python automation, data visualization, UNIX/Linux workflows, and practical generative AI / MCP systems. I have also published hands-on Python & data articles in <a href={SITE.links.medium} target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] hover:underline">Better Programming and Analytics Vidhya</a> and share open-source experiments on <a href={SITE.links.github} target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] hover:underline">GitHub (@sndpgandra)</a>.
+      </p>
+    </header>
+
+    <!-- Focus Areas -->
+    <section aria-labelledby="focus-heading" class="space-y-4">
+      <h2 id="focus-heading" class="font-mono-code text-sm font-semibold uppercase tracking-wider text-[#8b949e]">
+        ## Core Technical Focus
+      </h2>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        {focusAreas.map((area) => (
+          <div class="rounded-lg border border-[#30363d] bg-[#161b22]/85 p-5">
+            <h3 class:list={['font-mono-code text-sm font-semibold', area.accent]}>
+              {area.title}
+            </h3>
+            <ul class="mt-3 space-y-2 text-sm leading-relaxed text-[#c9d1d9]">
+              {area.points.map((pt) => (
+                <li class="flex gap-2">
+                  <span class="font-mono-code mt-0.5 text-[#3fb950]">-</span>
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Selected Public Projects (from GitHub) -->
+    <section aria-labelledby="projects-heading" class="space-y-4">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="projects-heading" class="font-mono-code text-sm font-semibold uppercase tracking-wider text-[#8b949e]">
+          ## Selected GitHub Projects
+        </h2>
+        <a
+          href={SITE.links.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-mono-code text-xs text-[#38bdf8] hover:underline"
+        >
+          github.com/sndpgandra ↗
+        </a>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2">
+        {FEATURED_PROJECTS.map((proj) => (
+          <a
+            href={proj.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex flex-col justify-between rounded-lg border border-[#30363d] bg-[#161b22]/85 p-4 transition-colors hover:border-[#484f58] hover:bg-[#1c2128]"
+          >
+            <div>
+              <div class="font-mono-code flex items-center justify-between gap-2 text-sm font-semibold text-[#e6edf3] transition-colors group-hover:text-[#38bdf8]">
+                <span>{proj.name}</span>
+                <span class="text-xs text-[#8b949e]">↗</span>
+              </div>
+              <p class="mt-2 text-xs leading-relaxed text-[#8b949e]">{proj.summary}</p>
+            </div>
+            <div class="font-mono-code mt-3 pt-2 text-[11px] text-[#3fb950] border-t border-[#21262d]">
+              {proj.stack}
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Engineering Principles -->
+    <section aria-labelledby="principles-heading" class="space-y-4">
+      <h2 id="principles-heading" class="font-mono-code text-sm font-semibold uppercase tracking-wider text-[#8b949e]">
+        ## Engineering Principles
+      </h2>
+
+      <div class="divide-y divide-[#21262d] rounded-lg border border-[#30363d] bg-[#161b22]/85">
+        {principles.map((p, idx) => (
+          <div class="p-4 sm:px-5">
+            <div class="font-mono-code text-sm font-medium text-[#e6edf3]">
+              <span class="mr-2 text-[#3fb950]">0{idx + 1}.</span>
+              {p.name}
+            </div>
+            <p class="mt-1 pl-7 text-sm leading-relaxed text-[#8b949e]">{p.detail}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Explore Next -->
+    <section class="font-mono-code flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#30363d] bg-[#0d1117]/80 px-4 py-3 text-xs">
+      <a href="/" class="text-[#8b949e] transition-colors hover:text-[#e6edf3]">
+        ← cd ~
+      </a>
+      <div class="flex flex-wrap gap-4">
+        <a href="/architecture" class="text-[#38bdf8] hover:underline">architecture/</a>
+        <a href="/data-insights" class="text-[#38bdf8] hover:underline">data-insights/</a>
+        <a href="/scripts" class="text-[#38bdf8] hover:underline">scripts/</a>
+        <a href="/contact" class="text-[#3fb950] hover:underline">contact.txt</a>
+      </div>
+    </section>
+  </article>
+</TerminalLayout>

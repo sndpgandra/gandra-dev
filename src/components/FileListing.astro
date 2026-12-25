@@ -1,0 +1,57 @@
+---
+import { HOME_ENTRIES } from '../config/site';
+
+interface Props {
+  counts: {
+    architecture: number;
+    'data-insights': number;
+    scripts: number;
+  };
+}
+
+const { counts } = Astro.props;
+---
+
+<ul class="font-mono-code space-y-1 text-xs sm:text-sm" role="list">
+  {HOME_ENTRIES.map((entry) => {
+    const count = entry.sectionKey ? counts[entry.sectionKey] : undefined;
+    return (
+      <li>
+        <a
+          href={entry.href}
+          class="group flex flex-col gap-0.5 rounded-md px-2.5 py-2 transition-colors hover:bg-[#1c2128] focus:bg-[#1c2128] focus:outline-none sm:flex-row sm:items-baseline sm:gap-3"
+        >
+          <div class="flex items-baseline gap-3">
+            <span class="hidden shrink-0 select-none text-[#8b949e]/80 sm:inline">
+              {entry.permissions}
+            </span>
+            <span
+              class:list={[
+                'min-w-[14ch] shrink-0 font-medium transition-colors',
+                entry.kind === 'dir'
+                  ? 'text-[#38bdf8] group-hover:text-[#7dd3fc]'
+                  : 'text-[#e6edf3] group-hover:text-[#3fb950]',
+              ]}
+            >
+              {entry.name}
+            </span>
+            {typeof count === 'number' && (
+              <span class="rounded border border-[#30363d] bg-[#0d1117] px-1.5 py-0.5 text-[10px] text-[#8b949e] sm:hidden">
+                {count} {count === 1 ? 'item' : 'items'}
+              </span>
+            )}
+          </div>
+          <span class="text-[#8b949e] transition-colors group-hover:text-[#c9d1d9]">
+            <span class="select-none text-[#484f58]"># </span>
+            {entry.comment}
+            {typeof count === 'number' && (
+              <span class="ml-2 hidden text-[11px] text-[#6e7681] sm:inline">
+                ({count})
+              </span>
+            )}
+          </span>
+        </a>
+      </li>
+    );
+  })}
+</ul>

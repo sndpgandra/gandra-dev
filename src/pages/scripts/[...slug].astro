@@ -1,0 +1,37 @@
+---
+import { render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import { getScriptPosts, estimateReadingTime } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const scripts = await getScriptPosts();
+  return scripts.map((script) => ({
+    params: { slug: script.id },
+    props: { script },
+  }));
+}
+
+const { script } = Astro.props;
+const { Content, headings } = await render(script);
+---
+
+<ArticleLayout
+  section="scripts"
+  slug={script.id}
+  title={script.data.title}
+  description={script.data.description}
+  pubDate={script.data.pubDate}
+  updatedDate={script.data.updatedDate}
+  tags={script.data.tags}
+  readingTime={estimateReadingTime(script.body)}
+  draft={script.data.draft}
+  sample={script.data.sample}
+  language={script.data.language}
+  usage={script.data.usage}
+  dependencies={script.data.dependencies}
+  sourceUrl={script.data.sourceUrl}
+  sourceLabel={script.data.sourceLabel}
+  headings={headings}
+>
+  <Content />
+</ArticleLayout>

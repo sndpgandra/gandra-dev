@@ -1,0 +1,71 @@
+---
+interface Props {
+  value: string;
+  label?: string;
+  copiedLabel?: string;
+  className?: string;
+}
+
+const {
+  value,
+  label = 'copy',
+  copiedLabel = 'copied ✓',
+  className = '',
+} = Astro.props;
+---
+
+<button
+  type="button"
+  data-copy-value={value}
+  data-copy-label={label}
+  data-copied-label={copiedLabel}
+  class:list={[
+    'font-mono-code inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1 text-xs text-[#8b949e] transition-colors hover:border-[#38bdf8]/60 hover:text-[#e6edf3]',
+    className,
+  ]}
+>
+  <svg
+    class="h-3.5 w-3.5 shrink-0"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </svg>
+  <span data-copy-text>{label}</span>
+</button>
+
+<script>
+  function bindCopyButtons() {
+    document.querySelectorAll<HTMLButtonElement>('button[data-copy-value]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', async () => {
+        const value = btn.dataset.copyValue || '';
+        const defaultLabel = btn.dataset.copyLabel || 'copy';
+        const copiedLabel = btn.dataset.copiedLabel || 'copied ✓';
+        const textEl = btn.querySelector('[data-copy-text]');
+        try {
+          await navigator.clipboard.writeText(value);
+          if (textEl) textEl.textContent = copiedLabel;
+          btn.classList.add('border-[#3fb950]/60', 'text-[#3fb950]');
+          setTimeout(() => {
+            if (textEl) textEl.textContent = defaultLabel;
+            btn.classList.remove('border-[#3fb950]/60', 'text-[#3fb950]');
+          }, 1800);
+        } catch {
+          if (textEl) textEl.textContent = 'failed';
+          setTimeout(() => {
+            if (textEl) textEl.textContent = defaultLabel;
+          }, 1500);
+        }
+      });
+    });
+  }
+
+  bindCopyButtons();
+</script>

@@ -1,0 +1,79 @@
+---
+import TerminalLayout from '../../layouts/TerminalLayout.astro';
+import TagFilterBar from '../../components/TagFilterBar.astro';
+import { SITE } from '../../config/site';
+import {
+  getArchitecturePosts,
+  formatIsoDate,
+  estimateReadingTime,
+} from '../../lib/content';
+
+const posts = await getArchitecturePosts();
+const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags))).sort();
+---
+
+<TerminalLayout
+  title={`architecture/ — ${SITE.domain}`}
+  description="System design write-ups, distributed architecture notes, and platform trade-offs by Sandeep Gandra."
+  terminalPath="~/architecture"
+  activeSection="architecture"
+>
+  <section>
+    <header class="mb-6 space-y-2 border-b border-[#30363d] pb-5">
+      <div class="font-mono-code text-xs text-[#8b949e]">
+        <span class="text-[#3fb950]">$</span> ls -la ~/architecture/
+      </div>
+      <h1 class="font-mono-code text-2xl font-semibold text-[#e6edf3]">architecture/</h1>
+      <p class="text-sm text-[#8b949e]">
+        System design write-ups, distributed platform patterns, Mermaid diagrams, and operational guardrails.
+      </p>
+    </header>
+
+    <TagFilterBar tags={allTags} listId="architecture-list" />
+
+    <div id="architecture-list" class="space-y-3">
+      {posts.map((post) => (
+        <article
+          data-tags={post.data.tags.join(',')}
+          class="group rounded-lg border border-[#30363d] bg-[#161b22]/85 p-5 transition-colors hover:border-[#484f58] hover:bg-[#1c2128]"
+        >
+          <a href={`/architecture/${post.id}`} class="block space-y-2">
+            <div class="font-mono-code flex flex-wrap items-center gap-2 text-xs text-[#8b949e]">
+              {SITE.showDates && (
+                <>
+                  <span>{formatIsoDate(post.data.pubDate)}</span>
+                  <span class="text-[#30363d]">•</span>
+                </>
+              )}
+              <span>{estimateReadingTime(post.body)}</span>
+              {post.data.draft && (
+                <span class="rounded border border-[#d29922]/50 bg-[#d29922]/10 px-1.5 py-0.5 text-[10px] text-[#d29922]">
+                  DRAFT
+                </span>
+              )}
+            </div>
+            <h2 class="font-mono-code text-base font-semibold text-[#e6edf3] transition-colors group-hover:text-[#38bdf8] sm:text-lg">
+              {post.data.title}
+            </h2>
+            <p class="text-sm leading-relaxed text-[#8b949e]">{post.data.description}</p>
+            {post.data.tags.length > 0 && (
+              <div class="font-mono-code flex flex-wrap gap-1.5 pt-1">
+                {post.data.tags.map((tag) => (
+                  <span class="rounded border border-[#30363d] bg-[#0d1117] px-2 py-0.5 text-[11px] text-[#8b949e]">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </a>
+        </article>
+      ))}
+    </div>
+
+    <div class="font-mono-code mt-8 text-xs">
+      <a href="/" class="text-[#8b949e] transition-colors hover:text-[#e6edf3]">
+        ← cd ~
+      </a>
+    </div>
+  </section>
+</TerminalLayout>

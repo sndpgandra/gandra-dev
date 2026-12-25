@@ -1,0 +1,77 @@
+---
+import TerminalLayout from '../../layouts/TerminalLayout.astro';
+import TagFilterBar from '../../components/TagFilterBar.astro';
+import { SITE } from '../../config/site';
+import { getScriptPosts, formatIsoDate } from '../../lib/content';
+
+const scripts = await getScriptPosts();
+const allTags = Array.from(new Set(scripts.flatMap((s) => s.data.tags))).sort();
+---
+
+<TerminalLayout
+  title={`scripts/ — ${SITE.domain}`}
+  description="Practical Shell, UNIX, zsh, awk, and Python automation snippets with one-click copy."
+  terminalPath="~/scripts"
+  activeSection="scripts"
+>
+  <section>
+    <header class="mb-6 space-y-2 border-b border-[#30363d] pb-5">
+      <div class="font-mono-code text-xs text-[#8b949e]">
+        <span class="text-[#3fb950]">$</span> ls -la ~/scripts/
+      </div>
+      <h1 class="font-mono-code text-2xl font-semibold text-[#e6edf3]">scripts/</h1>
+      <p class="text-sm text-[#8b949e]">
+        Short, copy-ready Shell, UNIX, and Python utilities for diagnostics, logs, Git hygiene, and daily automation.
+      </p>
+    </header>
+
+    <TagFilterBar tags={allTags} listId="scripts-list" />
+
+    <div id="scripts-list" class="space-y-3">
+      {scripts.map((script) => (
+        <article
+          data-tags={script.data.tags.join(',')}
+          class="group rounded-lg border border-[#30363d] bg-[#161b22]/85 p-5 transition-colors hover:border-[#484f58] hover:bg-[#1c2128]"
+        >
+          <a href={`/scripts/${script.id}`} class="block space-y-2">
+            <div class="font-mono-code flex flex-wrap items-center gap-2 text-xs text-[#8b949e]">
+              <span class="rounded border border-[#38bdf8]/40 bg-[#38bdf8]/10 px-1.5 py-0.5 text-[10px] uppercase text-[#38bdf8]">
+                {script.data.language}
+              </span>
+              {SITE.showDates && <span>{formatIsoDate(script.data.pubDate)}</span>}
+              {script.data.draft && (
+                <span class="rounded border border-[#d29922]/50 bg-[#d29922]/10 px-1.5 py-0.5 text-[10px] text-[#d29922]">
+                  DRAFT
+                </span>
+              )}
+            </div>
+            <h2 class="font-mono-code text-base font-semibold text-[#e6edf3] transition-colors group-hover:text-[#38bdf8] sm:text-lg">
+              {script.data.title}
+            </h2>
+            <p class="text-sm leading-relaxed text-[#8b949e]">{script.data.description}</p>
+            {script.data.usage && (
+              <div class="font-mono-code truncate rounded border border-[#21262d] bg-[#0d1117] px-3 py-1.5 text-xs text-[#3fb950]">
+                $ {script.data.usage.split('\n')[0]}
+              </div>
+            )}
+            {script.data.tags.length > 0 && (
+              <div class="font-mono-code flex flex-wrap gap-1.5 pt-1">
+                {script.data.tags.map((tag) => (
+                  <span class="rounded border border-[#30363d] bg-[#0d1117] px-2 py-0.5 text-[11px] text-[#8b949e]">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </a>
+        </article>
+      ))}
+    </div>
+
+    <div class="font-mono-code mt-8 text-xs">
+      <a href="/" class="text-[#8b949e] transition-colors hover:text-[#e6edf3]">
+        ← cd ~
+      </a>
+    </div>
+  </section>
+</TerminalLayout>

@@ -1,0 +1,106 @@
+---
+import TerminalLayout from '../layouts/TerminalLayout.astro';
+import CopyButton from '../components/CopyButton.astro';
+import { SITE } from '../config/site';
+---
+
+<TerminalLayout
+  title={`contact.txt — ${SITE.domain}`}
+  description={`Contact ${SITE.author} via email (${SITE.email}), GitHub, Medium, or LinkedIn.`}
+  terminalPath="~/contact.txt"
+  activeSection="contact"
+>
+  <section class="space-y-6">
+    <header class="space-y-2 border-b border-[#30363d] pb-5">
+      <div class="font-mono-code text-xs text-[#8b949e]">
+        <span class="text-[#3fb950]">$</span> cat ~/contact.txt
+      </div>
+      <h1 class="font-mono-code text-2xl font-semibold text-[#e6edf3]">Contact</h1>
+      <p class="text-sm text-[#8b949e]">
+        Always glad to connect on software architecture, agentic AI workflows, Python automation, or data engineering.
+      </p>
+    </header>
+
+    <div class="font-mono-code overflow-hidden rounded-lg border border-[#30363d] bg-[#161b22]/90">
+      <div class="divide-y divide-[#21262d] text-xs sm:text-sm">
+        <!-- Email row -->
+        <div class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-6">
+            <span class="w-[10ch] text-[#8b949e]">EMAIL</span>
+            <a
+              href={`mailto:${SITE.email}`}
+              class="font-medium text-[#38bdf8] transition-colors hover:text-[#7dd3fc] hover:underline"
+            >
+              {SITE.email}
+            </a>
+          </div>
+          <div>
+            <CopyButton value={SITE.email} label="copy email" copiedLabel="copied ✓" />
+          </div>
+        </div>
+
+        <!-- GitHub row -->
+        <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+          <span class="w-[10ch] text-[#8b949e]">GITHUB</span>
+          <a
+            href={SITE.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[#38bdf8] transition-colors hover:text-[#7dd3fc] hover:underline"
+          >
+            {SITE.links.github} ↗
+          </a>
+        </div>
+
+        <!-- Medium row -->
+        <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+          <span class="w-[10ch] text-[#8b949e]">MEDIUM</span>
+          <a
+            href={SITE.links.medium}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[#38bdf8] transition-colors hover:text-[#7dd3fc] hover:underline"
+          >
+            {SITE.links.medium} ↗
+          </a>
+        </div>
+
+        <!-- LinkedIn row -->
+        <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+          <span class="w-[10ch] text-[#8b949e]">LINKEDIN</span>
+          <a
+            href={SITE.links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[#38bdf8] transition-colors hover:text-[#7dd3fc] hover:underline"
+          >
+            {SITE.links.linkedin} ↗
+          </a>
+        </div>
+
+        <!-- RSS row -->
+        <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+          <span class="w-[10ch] text-[#8b949e]">RSS</span>
+          <a
+            href={SITE.links.rss}
+            class="text-[#3fb950] transition-colors hover:underline"
+          >
+            https://{SITE.domain}/rss.xml
+          </a>
+        </div>
+
+        <!-- Location row -->
+        <div class="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
+          <span class="w-[10ch] text-[#8b949e]">LOCATION</span>
+          <span class="text-[#c9d1d9]">{SITE.location} (US Central Time)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="font-mono-code pt-2 text-xs">
+      <a href="/" class="text-[#8b949e] transition-colors hover:text-[#e6edf3]">
+        ← cd ~
+      </a>
+    </div>
+  </section>
+</TerminalLayout>

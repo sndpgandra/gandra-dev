@@ -1,0 +1,34 @@
+---
+import { render } from 'astro:content';
+import ArticleLayout from '../../layouts/ArticleLayout.astro';
+import { getDataInsightsPosts, estimateReadingTime } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const posts = await getDataInsightsPosts();
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+---
+
+<ArticleLayout
+  section="data-insights"
+  slug={post.id}
+  title={post.data.title}
+  description={post.data.description}
+  pubDate={post.data.pubDate}
+  updatedDate={post.data.updatedDate}
+  tags={post.data.tags}
+  readingTime={estimateReadingTime(post.body)}
+  draft={post.data.draft}
+  sample={post.data.sample}
+  sourceUrl={post.data.sourceUrl}
+  sourceLabel={post.data.sourceLabel}
+  headings={headings}
+>
+  <Content />
+</ArticleLayout>

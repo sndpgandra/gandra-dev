@@ -1,0 +1,84 @@
+---
+interface Props {
+  tags: string[];
+  listId: string;
+}
+
+const { tags, listId } = Astro.props;
+---
+
+{tags.length > 0 && (
+  <div class="font-mono-code mb-6 flex flex-wrap items-center gap-1.5" data-tag-bar={listId}>
+    <span class="mr-1 text-xs text-[#8b949e]">filter:</span>
+    <button
+      type="button"
+      data-tag="all"
+      aria-pressed="true"
+      class="cursor-pointer rounded border border-[#3fb950]/60 bg-[#161b22] px-2.5 py-1 text-xs text-[#3fb950] transition-colors"
+    >
+      all
+    </button>
+    {tags.map((tag) => (
+      <button
+        type="button"
+        data-tag={tag}
+        aria-pressed="false"
+        class="cursor-pointer rounded border border-[#30363d] bg-[#0d1117] px-2.5 py-1 text-xs text-[#8b949e] transition-colors hover:border-[#484f58] hover:text-[#e6edf3]"
+      >
+        #{tag}
+      </button>
+    ))}
+  </div>
+)}
+
+<script>
+  function initTagFilters() {
+    document.querySelectorAll<HTMLElement>('[data-tag-bar]').forEach((bar) => {
+      const listId = bar.dataset.tagBar;
+      if (!listId) return;
+      const list = document.getElementById(listId);
+      if (!list) return;
+
+      const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('button[data-tag]'));
+      const items = Array.from(list.querySelectorAll<HTMLElement>('[data-tags]'));
+
+      function applyTag(selected: string) {
+        buttons.forEach((btn) => {
+          const isActive = btn.dataset.tag === selected;
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.classList.toggle('border-[#3fb950]/60', isActive);
+          btn.classList.toggle('bg-[#161b22]', isActive);
+          btn.classList.toggle('text-[#3fb950]', isActive);
+          btn.classList.toggle('border-[#30363d]', !isActive);
+          btn.classList.toggle('bg-[#0d1117]', !isActive);
+          btn.classList.toggle('text-[#8b949e]', !isActive);
+        });
+
+        items.forEach((item) => {
+          const itemTags = (item.dataset.tags || '').split(',').filter(Boolean);
+          const visible = selected === 'all' || itemTags.includes(selected);
+          item.classList.toggle('hidden', !visible);
+        });
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const initialTag = params.get('tag');
+      if (initialTag && buttons.some((b) => b.dataset.tag === initialTag)) {
+        applyTag(initialTag);
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.dataset.tag || 'all';
+          applyTag(tag);
+          const url = new URL(window.location.href);
+          if (tag === 'all') url.searchParams.delete('tag');
+          else url.searchParams.set('tag', tag);
+          window.history.replaceState({}, '', url);
+        });
+      });
+    });
+  }
+
+  initTagFilters();
+</script>

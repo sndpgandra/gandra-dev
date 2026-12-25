@@ -1,0 +1,384 @@
+---
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '../styles/global.css';
+
+import { SITE, NAV_LINKS } from '../config/site';
+import { getAllIndexedItems } from '../lib/content';
+import CommandPalette from '../components/CommandPalette.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Path displayed in the prompt header, e.g. '~', '~/about.md', '~/architecture' */
+  terminalPath?: string;
+  /** Active top-level nav key */
+  activeSection?: 'home' | 'about' | 'architecture' | 'data-insights' | 'scripts' | 'contact';
+  /** Wider max-width option for articles with TOC */
+  wide?: boolean;
+}
+
+const {
+  title = SITE.title,
+  description = SITE.description,
+  terminalPath = '~',
+  activeSection = 'home',
+  wide = false,
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, SITE.url);
+const indexedItems = await getAllIndexedItems();
+
+// Parse terminalPath into clickable breadcrumb segments
+// e.g. '~/architecture/event-driven' -> [{ label: '~', href: '/' }, { label: 'architecture', href: '/architecture' }, ...]
+const rawSegments = terminalPath
+  .replace(/^~\/?/, '')
+  .split('/')
+  .filter(Boolean);
+
+const breadcrumbs = rawSegments.map((seg, idx) => {
+  const cleanSeg = seg.replace(/\.md$|\.txt$/, '');
+  const href = '/' + rawSegments.slice(0, idx + 1).map((s) => s.replace(/\.md$|\.txt$/, '')).join('/');
+  return { label: seg, href, isLast: idx === rawSegments.length - 1, cleanSeg };
+});
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#0d1117" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE.domain} RSS Feed`}
+      href={new URL('/rss.xml', SITE.url)}
+    />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content={SITE.domain} />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+  </head>
+
+  <body class="flex min-h-screen flex-col text-[#e6edf3] antialiased">
+    <!-- Top Terminal Navigation Chrome -->
+    <header class="sticky top-0 z-40 border-b border-[#30363d]/90 bg-[#0d1117]/90 backdrop-blur-md">
+      <div class:list={[
+        'mx-auto flex w-full items-center justify-between gap-3 px-4 py-3 sm:px-6',
+        wide ? 'max-w-5xl' : 'max-w-4xl',
+      ]}>
+        <!-- Left: Clickable Terminal Prompt Breadcrumb -->
+        <nav aria-label="Breadcrumb" class="font-mono-code flex min-w-0 flex-1 items-center overflow-hidden text-xs sm:text-sm">
+          <a
+            href="/"
+            class="shrink-0 font-semibold text-[#3fb950] transition-colors hover:text-[#56d364]"
+          >
+            {SITE.promptUser}@{SITE.promptHost}
+          </a>
+          <span class="shrink-0 text-[#8b949e]">:</span>
+          <a
+            href="/"
+            class="shrink-0 text-[#38bdf8] transition-colors hover:text-[#7dd3fc]"
+            title="Home (~)"
+          >
+            ~
+          </a>
+          {breadcrumbs.map((crumb) => (
+            crumb.isLast ? (
+              <span class="flex min-w-0 items-center overflow-hidden">
+                <span class="shrink-0 text-[#8b949e]">/</span>
+                <span class="truncate text-[#e6edf3]" title={crumb.label}>{crumb.label}</span>
+              </span>
+            ) : (
+              <span class="flex shrink-0 items-center">
+                <span class="shrink-0 text-[#8b949e]">/</span>
+                <a
+                  href={crumb.href}
+                  class="shrink-0 text-[#38bdf8] transition-colors hover:text-[#7dd3fc]"
+                >
+                  {crumb.label}
+                </a>
+              </span>
+            )
+          ))}
+          <span class="ml-0.5 shrink-0 text-[#8b949e]">$</span>
+        </nav>
+
+        <!-- Right: Section Links + Cmd+K -->
+        <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+          <nav aria-label="Primary" class="font-mono-code hidden items-center gap-1 lg:flex">
+            {NAV_LINKS.map((item) => {
+              const isActive = activeSection === item.label;
+              return (
+                <a
+                  href={item.href}
+                  class:list={[
+                    'rounded px-2 py-1 text-xs transition-colors',
+                    isActive
+                      ? 'bg-[#161b22] text-[#3fb950] ring-1 ring-[#30363d]'
+                      : 'text-[#8b949e] hover:bg-[#161b22]/70 hover:text-[#e6edf3]',
+                  ]}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
+
+          <button
+            type="button"
+            data-open-palette
+            aria-label="Open command palette (Cmd+K)"
+            class="font-mono-code flex items-center gap-1.5 rounded-md border border-[#30363d] bg-[#161b22] px-2.5 py-1 text-xs text-[#8b949e] transition-colors hover:border-[#484f58] hover:text-[#e6edf3]"
+          >
+            <svg class="h-3.5 w-3.5 text-[#8b949e]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+            </svg>
+            <span class="hidden lg:inline">search</span>
+            <kbd class="rounded border border-[#30363d] bg-[#0d1117] px-1 py-0.5 text-[10px] text-[#8b949e]">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Mobile Nav Strip -->
+      <nav
+        aria-label="Mobile navigation"
+        class="font-mono-code flex items-center gap-1 overflow-x-auto border-t border-[#21262d] px-4 py-1.5 lg:hidden"
+      >
+        {NAV_LINKS.map((item) => {
+          const isActive = activeSection === item.label;
+          return (
+            <a
+              href={item.href}
+              class:list={[
+                'shrink-0 rounded px-2 py-1 text-xs transition-colors',
+                isActive
+                  ? 'bg-[#161b22] text-[#3fb950] ring-1 ring-[#30363d]'
+                  : 'text-[#8b949e] hover:text-[#e6edf3]',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+    </header>
+
+    <!-- Main Page Content -->
+    <main
+      class:list={[
+        'mx-auto w-full flex-1 px-4 py-8 sm:px-6 sm:py-10',
+        wide ? 'max-w-5xl' : 'max-w-4xl',
+      ]}
+    >
+      <slot />
+    </main>
+
+    <!-- Minimal Terminal Status Footer -->
+    <footer class="mt-auto border-t border-[#30363d]/80 bg-[#0d1117]/85">
+      <div
+        class:list={[
+          'font-mono-code mx-auto flex w-full flex-col gap-2 px-4 py-5 text-xs text-[#8b949e] sm:flex-row sm:items-center sm:justify-between sm:px-6',
+          wide ? 'max-w-5xl' : 'max-w-4xl',
+        ]}
+      >
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span class="text-[#e6edf3]">{SITE.author}</span>
+          <span class="text-[#30363d]">•</span>
+          <span>{SITE.disclaimer}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <a href={`mailto:${SITE.email}`} class="transition-colors hover:text-[#38bdf8]">
+            {SITE.email}
+          </a>
+          <a
+            href={SITE.links.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="transition-colors hover:text-[#38bdf8]"
+          >
+            github
+          </a>
+          <a
+            href={SITE.links.medium}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="transition-colors hover:text-[#38bdf8]"
+          >
+            medium
+          </a>
+          <a
+            href={SITE.links.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="transition-colors hover:text-[#38bdf8]"
+          >
+            linkedin
+          </a>
+          <a href={SITE.links.rss} class="transition-colors hover:text-[#3fb950]">
+            rss
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <CommandPalette items={indexedItems} />
+
+    <!-- Progressive Enhancement: Code Block Copy Buttons + Lazy Mermaid Diagrams -->
+    <script>
+      async function enhanceContent() {
+        const codeBlocks = Array.from(
+          document.querySelectorAll<HTMLPreElement>('pre.astro-code')
+        );
+
+        const mermaidBlocks: HTMLPreElement[] = [];
+
+        for (const pre of codeBlocks) {
+          if (pre.dataset.enhanced === 'true') continue;
+          const lang = (pre.dataset.language || 'text').toLowerCase();
+
+          if (lang === 'mermaid') {
+            mermaidBlocks.push(pre);
+            pre.dataset.enhanced = 'true';
+            continue;
+          }
+
+          pre.dataset.enhanced = 'true';
+          const wrapper = document.createElement('div');
+          wrapper.className = 'code-block-wrapper';
+
+          const header = document.createElement('div');
+          header.className = 'code-block-header';
+
+          const langBadge = document.createElement('span');
+          langBadge.textContent = lang;
+          langBadge.className = 'uppercase tracking-wider text-[11px] text-[#8b949e]';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className =
+            'inline-flex items-center gap-1.5 rounded border border-[#30363d] bg-[#0d1117] px-2 py-0.5 text-[11px] text-[#8b949e] transition-colors hover:border-[#484f58] hover:text-[#e6edf3] cursor-pointer';
+          copyBtn.textContent = 'copy';
+
+          copyBtn.addEventListener('click', async () => {
+            const codeText = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+            try {
+              await navigator.clipboard.writeText(codeText.trimEnd());
+              copyBtn.textContent = 'copied ✓';
+              copyBtn.classList.add('text-[#3fb950]', 'border-[#3fb950]/50');
+              setTimeout(() => {
+                copyBtn.textContent = 'copy';
+                copyBtn.classList.remove('text-[#3fb950]', 'border-[#3fb950]/50');
+              }, 1800);
+            } catch {
+              copyBtn.textContent = 'failed';
+              setTimeout(() => (copyBtn.textContent = 'copy'), 1500);
+            }
+          });
+
+          header.appendChild(langBadge);
+          header.appendChild(copyBtn);
+
+          pre.parentNode?.insertBefore(wrapper, pre);
+          wrapper.appendChild(header);
+          wrapper.appendChild(pre);
+        }
+
+        // Lazy-load Mermaid only when a page actually contains ```mermaid blocks
+        if (mermaidBlocks.length > 0) {
+          try {
+            const { default: mermaid } = await import('mermaid');
+            mermaid.initialize({
+              startOnLoad: false,
+              theme: 'base',
+              securityLevel: 'loose',
+              fontFamily: 'JetBrains Mono, monospace',
+              themeVariables: {
+                darkMode: true,
+                background: '#161b22',
+                primaryColor: '#1c2128',
+                primaryTextColor: '#e6edf3',
+                primaryBorderColor: '#38bdf8',
+                secondaryColor: '#161b22',
+                secondaryTextColor: '#e6edf3',
+                secondaryBorderColor: '#3fb950',
+                tertiaryColor: '#0d1117',
+                tertiaryTextColor: '#8b949e',
+                tertiaryBorderColor: '#30363d',
+                lineColor: '#8b949e',
+                textColor: '#e6edf3',
+                mainBkg: '#1c2128',
+                nodeBorder: '#30363d',
+                clusterBkg: '#0d1117',
+                clusterBorder: '#30363d',
+                edgeLabelBackground: '#161b22',
+                actorBkg: '#1c2128',
+                actorBorder: '#38bdf8',
+                actorTextColor: '#e6edf3',
+                actorLineColor: '#30363d',
+                signalColor: '#e6edf3',
+                signalTextColor: '#e6edf3',
+                noteBkgColor: '#161b22',
+                noteTextColor: '#e6edf3',
+                noteBorderColor: '#3fb950',
+              },
+            });
+
+            for (let i = 0; i < mermaidBlocks.length; i++) {
+              const pre = mermaidBlocks[i];
+              const source = (pre.textContent || '').trim();
+              if (!source) continue;
+
+              const id = `mermaid-svg-${i}-${Date.now()}`;
+              const { svg } = await mermaid.render(id, source);
+
+              const card = document.createElement('figure');
+              card.className = 'mermaid-card';
+              card.innerHTML = `
+                <figcaption class="mermaid-card-header">
+                  <span class="uppercase tracking-wider text-[11px] text-[#8b949e]">mermaid diagram</span>
+                  <span class="text-[11px] text-[#3fb950]">rendered</span>
+                </figcaption>
+                <div class="mermaid-card-body">${svg}</div>
+              `;
+              pre.replaceWith(card);
+            }
+          } catch (err) {
+            console.error('Mermaid rendering failed:', err);
+          }
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', enhanceContent);
+      } else {
+        enhanceContent();
+      }
+    </script>
+  </body>
+</html>

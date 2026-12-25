@@ -1,0 +1,106 @@
+---
+title: "Robinhood Portfolio History & Interactive Data Visualization in Python"
+description: "Extracting daily stock holdings with robin_stocks, persisting historical snapshots in AWS RDS (MySQL) or SQLite, and building multi-view portfolio insights with Plotly & Dash."
+pubDate: 2020-10-07
+tags: ["python", "plotly", "dash", "data-visualization", "finance"]
+sourceUrl: "https://medium.com/analytics-vidhya/robinhood-my-stocks-tory-history-data-visualization-474e019d5e16"
+sourceLabel: "Medium — Analytics Vidhya"
+---
+
+import PortfolioInsightsChart from '../../components/PortfolioInsightsChart.astro';
+
+## Why Build a Custom Portfolio Pipeline?
+
+Stock trading apps make it easy to inspect how a single ticker moved today, but they rarely let you slice your **own historical holdings**—comparing how your share counts, total equity, and average buy price evolved together over time as you rebalanced.
+
+To bridge that gap, I built a lightweight Python workflow that pulls daily snapshots via `robin_stocks`, stores them in **AWS RDS (MySQL)** (or local `sqlite3`), and renders interactive visualizations in a unified **Plotly + Dash** dashboard.
+
+## Data Pipeline Overview
+
+```mermaid
+flowchart LR
+  RH[Robinhood API] -->|robin_stocks daily pull| ETL[Python Extractor]
+  ETL -->|Insert daily snapshot| DB[(AWS RDS MySQL / SQLite)]
+  DB -->|Query by date & symbol| Pandas[Pandas Aggregation]
+  Pandas --> Viz[Plotly Express & Dash App]
+```
+
+## Five Core Views That Surface Real Insights
+
+| View | Chart Type | Question It Answers |
+| :--- | :--- | :--- |
+| **Time vs. Actual Stock Price** | Multi-line plot | How are all tickers in the portfolio moving over time? |
+| **Time vs. Share Counts** | Stacked / grouped bar | How did my share count shift as I bought and trimmed positions? |
+| **Time vs. Equity Contribution** | Bar chart | How much capital is allocated to each holding on any given day? |
+| **Time vs. Daily Equity Change** | Diverging bar chart | Which days drove the biggest net gains or drawdowns per holding? |
+| **Actual Price vs. Avg Buy Price** | Area + step-line overlay | How does the market price compare against my running cost basis? |
+
+## Interactive Demo: Actual Price vs. Cost Basis & Daily P&L
+
+The most useful single chart compares a stock's market price (area) directly against your running average buy price (dashed step line). Toggle to **daily equity change** to inspect day-over-day profit and loss swings:
+
+<PortfolioInsightsChart
+  title="Portfolio Snapshot Explorer (Price vs. Avg Buy & Daily Change)"
+  subtitle="Re-created interactively from the Plotly/Dash views in the Analytics Vidhya article"
+/>
+
+## Extracting Holdings with `robin_stocks`
+
+A minimal snapshot job logs in (using an expiring MFA token stored locally), fetches current positions, and writes one row per ticker per run:
+
+```python
+from datetime import date
+import os
+import sqlite3
+import robin_stocks.robinhood as r
+
+r.login(
+    username=os.environ["RH_USERNAME"],
+    password=os.environ["RH_PASSWORD"],
+    expiresIn=5 * 24 * 3600,  # 5-day session cache
+)
+
+holdings = r.build_holdings()
+
+conn = sqlite3.connect("portfolio_history.db")
+conn.execute(
+    """
+    CREATE TABLE IF NOT EXISTS daily_holdings (
+        snapshot_date TEXT,
+        symbol        TEXT,
+        price         REAL,
+        quantity      REAL,
+        avg_buy_price REAL,
+        equity        REAL,
+        equity_change REAL,
+        PRIMARY KEY (snapshot_date, symbol)
+    )
+    """
+)
+
+today = date.today().isoformat()
+rows = [
+    (
+        today,
+        symbol,
+        float(data["price"]),
+        float(data["quantity"]),
+        float(data["average_buy_price"]),
+        float(data["equity"]),
+        float(data["equity_change"]),
+    )
+    for symbol, data in holdings.items()
+]
+
+conn.executemany(
+    "INSERT OR REPLACE INTO daily_holdings VALUES (?, ?, ?, ?, ?, ?, ?)",
+    rows,
+)
+conn.commit()
+```
+
+## Combining Views in Dash
+
+Using Dash `Input`/`Output` callbacks lets a single ticker dropdown dynamically refresh the **Actual Price vs. Average Buy Price** figure alongside the portfolio-wide charts so everything stays readable in one dashboard.
+
+> Originally published in [Analytics Vidhya on Medium](https://medium.com/analytics-vidhya/robinhood-my-stocks-tory-history-data-visualization-474e019d5e16). Sample values in the interactive chart above are extrapolated for visualization.

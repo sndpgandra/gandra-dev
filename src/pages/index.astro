@@ -1,0 +1,153 @@
+---
+import TerminalLayout from '../layouts/TerminalLayout.astro';
+import FileListing from '../components/FileListing.astro';
+import TerminalPrompt from '../components/TerminalPrompt.astro';
+import { SITE } from '../config/site';
+import {
+  getAllIndexedItems,
+  getArchitecturePosts,
+  getDataInsightsPosts,
+  getScriptPosts,
+} from '../lib/content';
+
+const [archPosts, dataPosts, scriptPosts, allItems] = await Promise.all([
+  getArchitecturePosts(),
+  getDataInsightsPosts(),
+  getScriptPosts(),
+  getAllIndexedItems(),
+]);
+
+const counts = {
+  architecture: archPosts.length,
+  'data-insights': dataPosts.length,
+  scripts: scriptPosts.length,
+};
+
+const recentItems = allItems.slice(0, 6);
+
+const sectionBadgeColor: Record<string, string> = {
+  architecture: 'text-[#3fb950] border-[#3fb950]/35 bg-[#3fb950]/10',
+  'data-insights': 'text-[#38bdf8] border-[#38bdf8]/35 bg-[#38bdf8]/10',
+  scripts: 'text-[#d29922] border-[#d29922]/35 bg-[#d29922]/10',
+};
+---
+
+<TerminalLayout
+  title={SITE.title}
+  description={SITE.description}
+  terminalPath="~"
+  activeSection="home"
+>
+  <!-- Primary Hybrid Terminal Window -->
+  <section
+    aria-label="Interactive terminal"
+    class="overflow-hidden rounded-xl border border-[#30363d] bg-[#161b22]/95 shadow-2xl shadow-black/40"
+  >
+    <!-- Restrained Terminal Window Chrome -->
+    <div class="font-mono-code flex items-center justify-between border-b border-[#30363d] bg-[#0d1117]/80 px-4 py-2.5 text-xs text-[#8b949e]">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-[#30363d]"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-[#30363d]"></span>
+        <span class="h-2.5 w-2.5 rounded-full bg-[#30363d]"></span>
+        <span class="ml-2 text-[#c9d1d9]">{SITE.promptUser}@{SITE.promptHost} — zsh</span>
+      </div>
+      <div class="flex items-center gap-2 text-[11px]">
+        <span class="inline-block h-2 w-2 rounded-full bg-[#3fb950]"></span>
+        <span class="hidden sm:inline">interactive · clickable</span>
+      </div>
+    </div>
+
+    <!-- Terminal Body -->
+    <div class="p-4 sm:p-6">
+      <!-- Boot command 1: whoami -->
+      <div class="space-y-2">
+        <div class="font-mono-code text-xs sm:text-sm">
+          <span class="font-semibold text-[#3fb950]">{SITE.promptUser}@{SITE.promptHost}</span><span class="text-[#8b949e]">:</span><span class="text-[#38bdf8]">~</span><span class="text-[#8b949e]">$ </span><span class="text-[#e6edf3]">whoami</span>
+        </div>
+
+        <div class="flex items-start gap-3.5 pl-0 sm:items-center sm:pl-1">
+          <img
+            src="/avatar.jpg"
+            alt="Sandeep Gandra"
+            width="52"
+            height="52"
+            loading="eager"
+            decoding="async"
+            class="h-12 w-12 shrink-0 rounded-lg border border-[#30363d] object-cover ring-1 ring-[#3fb950]/20 sm:h-13 sm:w-13"
+          />
+          <div class="space-y-1">
+            <h1 class="font-mono-code text-base font-semibold tracking-tight text-[#e6edf3] sm:text-lg">
+              {SITE.author} <span class="font-normal text-[#8b949e]">—</span>{' '}
+              <span class="text-[#3fb950]">{SITE.role}</span>{' '}
+              <span class="font-normal text-[#c9d1d9]">@ {SITE.company} ({SITE.location})</span>
+            </h1>
+            <p class="font-prose max-w-2xl text-sm leading-relaxed text-[#8b949e]">
+              Distributed systems, software architecture, Python engineering, UNIX/Linux automation, data insights, and generative AI developer workflows.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boot command 2: ls -la ~/ -->
+      <div class="mt-6 space-y-2.5">
+        <div class="font-mono-code text-xs sm:text-sm">
+          <span class="font-semibold text-[#3fb950]">{SITE.promptUser}@{SITE.promptHost}</span><span class="text-[#8b949e]">:</span><span class="text-[#38bdf8]">~</span><span class="text-[#8b949e]">$ </span><span class="text-[#e6edf3]">ls -la ~/</span>
+        </div>
+
+        <FileListing counts={counts} />
+      </div>
+
+      <!-- Live Interactive CLI Prompt -->
+      <TerminalPrompt items={allItems} counts={counts} />
+    </div>
+  </section>
+
+  <!-- Recent Notes Preview (High-signal scan for visitors & recruiters) -->
+  <section aria-labelledby="recent-heading" class="mt-10">
+    <div class="mb-4 flex items-baseline justify-between gap-4">
+      <h2 id="recent-heading" class="font-mono-code text-xs font-semibold uppercase tracking-wider text-[#8b949e]">
+        <span class="text-[#3fb950]">$</span> ls -lt ~/recent
+      </h2>
+      <a
+        href="/rss.xml"
+        class="font-mono-code text-xs text-[#8b949e] transition-colors hover:text-[#38bdf8]"
+      >
+        rss.xml →
+      </a>
+    </div>
+
+    <div class="divide-y divide-[#21262d] overflow-hidden rounded-lg border border-[#30363d] bg-[#161b22]/80">
+      {recentItems.map((item) => (
+        <a
+          href={item.href}
+          class="group flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-[#1c2128] sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+        >
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class:list={[
+                  'font-mono-code rounded border px-1.5 py-0.5 text-[10px]',
+                  sectionBadgeColor[item.section] || 'border-[#30363d] text-[#8b949e]',
+                ]}
+              >
+                {item.section}
+              </span>
+              {SITE.showDates && (
+                <span class="font-mono-code text-xs text-[#6e7681] sm:hidden">{item.pubDate}</span>
+              )}
+            </div>
+            <div class="font-mono-code truncate text-sm font-medium text-[#e6edf3] transition-colors group-hover:text-[#38bdf8]">
+              {item.title}
+            </div>
+            <p class="line-clamp-1 text-xs text-[#8b949e]">{item.description}</p>
+          </div>
+          {SITE.showDates && (
+            <span class="font-mono-code hidden shrink-0 text-xs text-[#8b949e] sm:inline">
+              {item.pubDate}
+            </span>
+          )}
+        </a>
+      ))}
+    </div>
+  </section>
+</TerminalLayout>

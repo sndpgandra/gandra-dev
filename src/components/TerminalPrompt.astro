@@ -1,0 +1,516 @@
+---
+import type { IndexedItem } from '../lib/content';
+import { SITE, HOME_ENTRIES } from '../config/site';
+
+interface Props {
+  items: IndexedItem[];
+  counts: {
+    architecture: number;
+    'data-insights': number;
+    scripts: number;
+  };
+}
+
+const { items, counts } = Astro.props;
+
+const cliPayload = {
+  site: {
+    author: SITE.author,
+    role: SITE.role,
+    company: SITE.company,
+    location: SITE.location,
+    email: SITE.email,
+    promptUser: SITE.promptUser,
+    promptHost: SITE.promptHost,
+    github: SITE.links.github,
+    medium: SITE.links.medium,
+    linkedin: SITE.links.linkedin,
+    rss: SITE.links.rss,
+    showDates: SITE.showDates,
+  },
+  entries: HOME_ENTRIES,
+  counts,
+  items,
+};
+
+const quickChips = ['help', 'whoami', 'ls architecture', 'cat about.md', 'cat contact.txt', 'clear'];
+---
+
+<div id="interactive-terminal" class="font-mono-code mt-5 border-t border-[#30363d]/80 pt-4">
+  <!-- Interactive output history -->
+  <div
+    id="terminal-history"
+    aria-live="polite"
+    aria-relevant="additions"
+    class="space-y-4 text-xs sm:text-sm"
+  ></div>
+
+  <!-- Tab autocomplete hint line -->
+  <div
+    id="terminal-autocomplete"
+    class="mt-2 hidden flex-wrap gap-x-4 gap-y-1 rounded border border-[#30363d]/70 bg-[#0d1117]/80 px-3 py-1.5 text-xs text-[#8b949e]"
+  ></div>
+
+  <!-- Active CLI input row -->
+  <form id="terminal-form" class="mt-3 flex items-center gap-2" autocomplete="off">
+    <label for="terminal-input" class="shrink-0 select-none text-xs sm:text-sm">
+      <span class="font-semibold text-[#3fb950]">{SITE.promptUser}@{SITE.promptHost}</span><span class="text-[#8b949e]">:</span><span class="text-[#38bdf8]">~</span><span class="text-[#8b949e]">$</span>
+    </label>
+    <div class="relative flex flex-1 items-center">
+      <input
+        id="terminal-input"
+        type="text"
+        name="command"
+        aria-label="Interactive terminal command input"
+        placeholder="type 'help' or click any item above (Tab to autocomplete)"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        class="w-full bg-transparent text-base text-[#e6edf3] placeholder-[#6e7681] caret-[#3fb950] focus:outline-none sm:text-sm"
+      />
+    </div>
+  </form>
+
+  <!-- Touch-friendly quick command chips (great on mobile & for first-time visitors) -->
+  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+    <span class="mr-1 text-[11px] text-[#6e7681] select-none">try:</span>
+    {quickChips.map((cmd) => (
+      <button
+        type="button"
+        data-quick-cmd={cmd}
+        class="cursor-pointer rounded border border-[#30363d] bg-[#0d1117]/80 px-2 py-0.5 text-[11px] text-[#8b949e] transition-colors hover:border-[#38bdf8]/60 hover:text-[#e6edf3]"
+      >
+        {cmd}
+      </button>
+    ))}
+  </div>
+</div>
+
+<script is:inline define:vars={{ cliPayload }}>
+  (function initTerminal() {
+    const form = document.getElementById('terminal-form');
+    const input = document.getElementById('terminal-input');
+    const historyEl = document.getElementById('terminal-history');
+    const acEl = document.getElementById('terminal-autocomplete');
+    const container = document.getElementById('interactive-terminal');
+    if (!form || !input || !historyEl || !acEl || !container) return;
+
+    const { site, entries, counts, items } = cliPayload;
+    const cmdHistory = [];
+    let historyIdx = -1;
+
+    const COMMANDS = ['help', 'whoami', 'ls', 'cat', 'cd', 'open', 'pwd', 'history', 'clear'];
+    const SECTIONS = ['architecture', 'data-insights', 'scripts'];
+    const ROOT_TARGETS = [
+      'about.md',
+      'architecture/',
+      'data-insights/',
+      'scripts/',
+      'contact.txt',
+    ];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function promptHtml(cmd) {
+      return `
+        <div class="flex flex-wrap items-baseline gap-2">
+          <span class="select-none"><span class="font-semibold text-[#3fb950]">${escapeHtml(site.promptUser)}@${escapeHtml(site.promptHost)}</span><span class="text-[#8b949e]">:</span><span class="text-[#38bdf8]">~</span><span class="text-[#8b949e]">$</span></span>
+          <span class="text-[#e6edf3]">${escapeHtml(cmd)}</span>
+        </div>
+      `;
+    }
+
+    function appendBlock(cmd, bodyHtml) {
+      const block = document.createElement('div');
+      block.className = 'space-y-1.5';
+      block.innerHTML = `${promptHtml(cmd)}<div class="pl-0 sm:pl-1 text-[#c9d1d9]">${bodyHtml}</div>`;
+      historyEl.appendChild(block);
+
+      // Wire any dynamically injected copy buttons
+      block.querySelectorAll('[data-inline-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const val = btn.getAttribute('data-inline-copy') || '';
+          try {
+            await navigator.clipboard.writeText(val);
+            const orig = btn.textContent;
+            btn.textContent = 'copied ✓';
+            btn.classList.add('text-[#3fb950]', 'border-[#3fb950]/50');
+            setTimeout(() => {
+              btn.textContent = orig;
+              btn.classList.remove('text-[#3fb950]', 'border-[#3fb950]/50');
+            }, 1800);
+          } catch {
+            btn.textContent = 'failed';
+          }
+        });
+      });
+
+      block.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderRootListing() {
+      const rows = entries
+        .map((entry) => {
+          const count = entry.sectionKey ? counts[entry.sectionKey] : null;
+          const color =
+            entry.kind === 'dir'
+              ? 'text-[#38bdf8] hover:text-[#7dd3fc]'
+              : 'text-[#e6edf3] hover:text-[#3fb950]';
+          const countText = count !== null ? ` <span class="text-[#6e7681]">(${count})</span>` : '';
+          return `
+            <a href="${entry.href}" class="flex flex-wrap items-baseline gap-x-3 rounded px-1.5 py-0.5 transition-colors hover:bg-[#1c2128]">
+              <span class="hidden text-[#8b949e]/80 sm:inline">${entry.permissions}</span>
+              <span class="min-w-[14ch] font-medium ${color}">${escapeHtml(entry.name)}</span>
+              <span class="text-[#8b949e]"># ${escapeHtml(entry.comment)}${countText}</span>
+            </a>
+          `;
+        })
+        .join('');
+      return `<div class="space-y-0.5">${rows}</div>`;
+    }
+
+    function renderSectionListing(section) {
+      const sectionItems = items.filter((i) => i.section === section);
+      if (sectionItems.length === 0) {
+        return `<div class="text-[#8b949e]">total 0 (no entries in ${escapeHtml(section)}/)</div>`;
+      }
+      const rows = sectionItems
+        .map(
+          (item) => `
+          <a href="${item.href}" class="flex flex-wrap items-baseline gap-x-3 rounded px-1.5 py-1 transition-colors hover:bg-[#1c2128]">
+            <span class="hidden text-[#8b949e]/80 sm:inline">-rw-r--r--</span>
+            ${site.showDates ? `<span class="text-[#8b949e]">${escapeHtml(item.pubDate)}</span>` : ''}
+            <span class="font-medium text-[#38bdf8] hover:text-[#7dd3fc]">${escapeHtml(item.slug)}</span>
+            <span class="text-[#8b949e]"># ${escapeHtml(item.title)}</span>
+          </a>
+        `
+        )
+        .join('');
+      return `
+        <div class="space-y-0.5">
+          <div class="text-[11px] text-[#8b949e]">total ${sectionItems.length} — <a href="/${section}" class="text-[#38bdf8] hover:underline">open /${section} →</a></div>
+          ${rows}
+        </div>
+      `;
+    }
+
+    function resolveTarget(rawTarget) {
+      const target = (rawTarget || '').replace(/^~\/?/, '').replace(/^\//, '').replace(/\/$/, '');
+      if (!target || target === '~' || target === '.') return { type: 'home', href: '/' };
+      if (target === 'about' || target === 'about.md') return { type: 'about', href: '/about' };
+      if (target === 'contact' || target === 'contact.txt') return { type: 'contact', href: '/contact' };
+      if (SECTIONS.includes(target)) return { type: 'section', section: target, href: `/${target}` };
+
+      // Check section/slug or bare slug
+      const match = items.find(
+        (i) =>
+          `${i.section}/${i.slug}` === target ||
+          `${i.section}/${i.slug}.md` === target ||
+          `${i.section}/${i.slug}.mdx` === target ||
+          i.slug === target
+      );
+      if (match) return { type: 'item', item: match, href: match.href };
+      return null;
+    }
+
+    function runCommand(raw) {
+      const trimmed = raw.trim();
+      acEl.classList.add('hidden');
+      acEl.innerHTML = '';
+
+      if (!trimmed) return;
+
+      cmdHistory.push(trimmed);
+      historyIdx = cmdHistory.length;
+
+      const parts = trimmed.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const args = parts.slice(1);
+      const argStr = args.join(' ');
+
+      switch (cmd) {
+        case 'clear': {
+          historyEl.innerHTML = '';
+          return;
+        }
+
+        case 'help': {
+          appendBlock(
+            trimmed,
+            `
+            <div class="grid gap-1 sm:grid-cols-[18ch_1fr]">
+              <span class="text-[#3fb950]">whoami</span><span class="text-[#8b949e]">Summary of role, location & technical focus</span>
+              <span class="text-[#3fb950]">ls [dir]</span><span class="text-[#8b949e]">List home directory or section posts (e.g. <code class="text-[#e6edf3]">ls architecture</code>)</span>
+              <span class="text-[#3fb950]">cat about.md</span><span class="text-[#8b949e]">Render bio, principles & core stack inline</span>
+              <span class="text-[#3fb950]">cat contact.txt</span><span class="text-[#8b949e]">Show email (with copy button) & social links</span>
+              <span class="text-[#3fb950]">cd &lt;section&gt;</span><span class="text-[#8b949e]">Navigate to <code class="text-[#38bdf8]">architecture</code>, <code class="text-[#38bdf8]">data-insights</code>, or <code class="text-[#38bdf8]">scripts</code></span>
+              <span class="text-[#3fb950]">open &lt;target&gt;</span><span class="text-[#8b949e]">Jump directly to any page or post slug</span>
+              <span class="text-[#3fb950]">pwd / history</span><span class="text-[#8b949e]">Print working directory or session history</span>
+              <span class="text-[#3fb950]">clear</span><span class="text-[#8b949e]">Clear interactive output (or press <code class="text-[#e6edf3]">Ctrl+L</code>)</span>
+            </div>
+            <div class="mt-2 text-[11px] text-[#6e7681]">Tip: Press <code class="text-[#e6edf3]">Tab</code> to autocomplete, <code class="text-[#e6edf3]">↑/↓</code> for history, or <code class="text-[#e6edf3]">⌘K</code> / <code class="text-[#e6edf3]">Ctrl+K</code> to search everything.</div>
+            `
+          );
+          return;
+        }
+
+        case 'whoami': {
+          appendBlock(
+            trimmed,
+            `
+            <div class="space-y-1">
+              <div class="font-medium text-[#e6edf3]">${escapeHtml(site.author)} — ${escapeHtml(site.role)} @ ${escapeHtml(site.company)} (${escapeHtml(site.location)})</div>
+              <div class="text-[#8b949e]">Focus: software architecture & distributed systems, Python engineering, UNIX/Linux automation, data insights, and multi-agent AI workflows.</div>
+            </div>
+            `
+          );
+          return;
+        }
+
+        case 'pwd': {
+          appendBlock(trimmed, `<div class="text-[#e6edf3]">/home/sandeep</div>`);
+          return;
+        }
+
+        case 'history': {
+          const lines = cmdHistory
+            .map((c, i) => `<div><span class="mr-3 inline-block w-5 text-right text-[#6e7681]">${i + 1}</span>${escapeHtml(c)}</div>`)
+            .join('');
+          appendBlock(trimmed, `<div class="space-y-0.5">${lines}</div>`);
+          return;
+        }
+
+        case 'ls': {
+          const nonFlags = args.filter((a) => !a.startsWith('-'));
+          if (nonFlags.length === 0 || nonFlags[0] === '~' || nonFlags[0] === '~/') {
+            appendBlock(trimmed, renderRootListing());
+            return;
+          }
+          const target = nonFlags[0].replace(/^~\/?/, '').replace(/\/$/, '');
+          if (SECTIONS.includes(target)) {
+            appendBlock(trimmed, renderSectionListing(target));
+            return;
+          }
+          appendBlock(
+            trimmed,
+            `<div class="text-[#f85149]">ls: cannot access '${escapeHtml(nonFlags[0])}': No such file or directory</div>`
+          );
+          return;
+        }
+
+        case 'cat': {
+          if (!argStr) {
+            appendBlock(trimmed, `<div class="text-[#8b949e]">usage: cat &lt;about.md | contact.txt | section/slug&gt;</div>`);
+            return;
+          }
+          const resolved = resolveTarget(args[0]);
+          if (!resolved) {
+            appendBlock(
+              trimmed,
+              `<div class="text-[#f85149]">cat: ${escapeHtml(args[0])}: No such file or directory</div>`
+            );
+            return;
+          }
+          if (resolved.type === 'about') {
+            appendBlock(
+              trimmed,
+              `
+              <div class="space-y-2 rounded border border-[#30363d]/80 bg-[#0d1117]/70 p-3">
+                <div class="font-medium text-[#e6edf3]"># Sandeep Gandra</div>
+                <p class="font-prose text-xs leading-relaxed text-[#c9d1d9] sm:text-sm">
+                  Principal Software Engineer at Walmart in Bentonville, AR (MIT Applied Data Science). I work across software architecture, Python & UNIX automation, data visualizations, and agentic AI / MCP workflows—sharing technical write-ups on Medium and projects on GitHub (@sndpgandra).
+                </p>
+                <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                  <span class="rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[#3fb950]">Architecture</span>
+                  <span class="rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[#38bdf8]">Python</span>
+                  <span class="rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[#e6edf3]">UNIX / Linux</span>
+                  <span class="rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[#e6edf3]">Data Insights</span>
+                  <span class="rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[#e6edf3]">GenAI / Agents</span>
+                </div>
+                <div class="pt-1">
+                  <a href="/about" class="text-[#38bdf8] hover:text-[#7dd3fc] hover:underline">open full ~/about.md →</a>
+                </div>
+              </div>
+              `
+            );
+            return;
+          }
+          if (resolved.type === 'contact') {
+            appendBlock(
+              trimmed,
+              `
+              <div class="space-y-1.5 rounded border border-[#30363d]/80 bg-[#0d1117]/70 p-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-[10ch] text-[#8b949e]">email</span>
+                  <a href="mailto:${escapeHtml(site.email)}" class="text-[#38bdf8] hover:underline">${escapeHtml(site.email)}</a>
+                  <button type="button" data-inline-copy="${escapeHtml(site.email)}" class="cursor-pointer rounded border border-[#30363d] bg-[#161b22] px-2 py-0.5 text-[11px] text-[#8b949e] hover:border-[#38bdf8]/60 hover:text-[#e6edf3]">copy</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-[10ch] text-[#8b949e]">github</span>
+                  <a href="${escapeHtml(site.github)}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] hover:underline">${escapeHtml(site.github)}</a>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-[10ch] text-[#8b949e]">medium</span>
+                  <a href="${escapeHtml(site.medium)}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] hover:underline">${escapeHtml(site.medium)}</a>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-[10ch] text-[#8b949e]">linkedin</span>
+                  <a href="${escapeHtml(site.linkedin)}" target="_blank" rel="noopener noreferrer" class="text-[#38bdf8] hover:underline">${escapeHtml(site.linkedin)}</a>
+                </div>
+                <div class="pt-1">
+                  <a href="/contact" class="text-[#38bdf8] hover:text-[#7dd3fc] hover:underline">open ~/contact.txt →</a>
+                </div>
+              </div>
+              `
+            );
+            return;
+          }
+          if (resolved.type === 'section') {
+            appendBlock(
+              trimmed,
+              `<div class="text-[#f85149]">cat: ${escapeHtml(resolved.section)}: Is a directory (try <code class="text-[#e6edf3]">ls ${escapeHtml(resolved.section)}</code> or <code class="text-[#e6edf3]">cd ${escapeHtml(resolved.section)}</code>)</div>`
+            );
+            return;
+          }
+          if (resolved.type === 'item') {
+            appendBlock(
+              trimmed,
+              `<div class="text-[#3fb950]">opening <a href="${resolved.href}" class="text-[#38bdf8] underline">${escapeHtml(resolved.item.section)}/${escapeHtml(resolved.item.slug)}</a>...</div>`
+            );
+            setTimeout(() => (window.location.href = resolved.href), 180);
+            return;
+          }
+          return;
+        }
+
+        case 'cd':
+        case 'open': {
+          if (!argStr || argStr === '~' || argStr === '/' || argStr === '..') {
+            appendBlock(trimmed, `<div class="text-[#8b949e]">already in ~ (/home/sandeep)</div>`);
+            return;
+          }
+          const resolved = resolveTarget(args[0]);
+          if (!resolved) {
+            appendBlock(
+              trimmed,
+              `<div class="text-[#f85149]">${cmd}: no such file or directory: ${escapeHtml(args[0])}</div>`
+            );
+            return;
+          }
+          appendBlock(
+            trimmed,
+            `<div class="text-[#3fb950]">→ navigating to <a href="${resolved.href}" class="text-[#38bdf8] underline">${escapeHtml(resolved.href)}</a>...</div>`
+          );
+          setTimeout(() => (window.location.href = resolved.href), 150);
+          return;
+        }
+
+        default: {
+          appendBlock(
+            trimmed,
+            `<div class="text-[#f85149]">zsh: command not found: ${escapeHtml(cmd)} <span class="text-[#8b949e]">— type <code class="text-[#e6edf3]">help</code> to see available commands</span></div>`
+          );
+        }
+      }
+    }
+
+    function getCompletions(val) {
+      const hasTrailingSpace = /\s$/.test(val);
+      const tokens = val.trim().split(/\s+/).filter(Boolean);
+
+      if (tokens.length === 0) return { prefix: '', matches: COMMANDS };
+      if (tokens.length === 1 && !hasTrailingSpace) {
+        const partial = tokens[0].toLowerCase();
+        return {
+          prefix: '',
+          matches: COMMANDS.filter((c) => c.startsWith(partial)),
+        };
+      }
+
+      const cmd = tokens[0].toLowerCase();
+      const partial = hasTrailingSpace ? '' : tokens[tokens.length - 1];
+      const prefix = hasTrailingSpace
+        ? val
+        : val.slice(0, val.length - partial.length);
+
+      let pool = [];
+      if (cmd === 'cd') {
+        pool = [...SECTIONS, 'about.md', 'contact.txt'];
+      } else if (cmd === 'ls') {
+        pool = [...SECTIONS, '-la'];
+      } else if (cmd === 'cat' || cmd === 'open') {
+        pool = [
+          'about.md',
+          'contact.txt',
+          ...items.map((i) => `${i.section}/${i.slug}`),
+          ...ROOT_TARGETS,
+        ];
+      } else {
+        pool = ROOT_TARGETS;
+      }
+
+      const unique = Array.from(new Set(pool));
+      return {
+        prefix,
+        matches: unique.filter((item) => item.toLowerCase().startsWith(partial.toLowerCase())),
+      };
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = input.value;
+      input.value = '';
+      runCommand(val);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (cmdHistory.length === 0) return;
+        historyIdx = Math.max(0, historyIdx - 1);
+        input.value = cmdHistory[historyIdx] || '';
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (cmdHistory.length === 0) return;
+        historyIdx = Math.min(cmdHistory.length, historyIdx + 1);
+        input.value = cmdHistory[historyIdx] || '';
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const { prefix, matches } = getCompletions(input.value);
+        if (matches.length === 1) {
+          const suffix = COMMANDS.includes(matches[0]) && !prefix ? ' ' : '';
+          input.value = prefix + matches[0] + suffix;
+          acEl.classList.add('hidden');
+          acEl.innerHTML = '';
+        } else if (matches.length > 1) {
+          acEl.classList.remove('hidden');
+          acEl.classList.add('flex');
+          acEl.innerHTML = matches
+            .map((m) => `<span class="text-[#38bdf8]">${escapeHtml(m)}</span>`)
+            .join('');
+        }
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        historyEl.innerHTML = '';
+      }
+    });
+
+    container.querySelectorAll('button[data-quick-cmd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-quick-cmd');
+        if (cmd) {
+          runCommand(cmd);
+          input.focus();
+        }
+      });
+    });
+  })();
+</script>
